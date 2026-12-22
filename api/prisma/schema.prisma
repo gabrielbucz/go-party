@@ -1,0 +1,122 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum Role {
+  USER
+  OWNER
+}
+
+enum AdmissionType {
+  FREE
+  ENTRY
+  COVER
+}
+
+enum EventStatus {
+  SCHEDULED
+  CANCELED
+}
+
+model User {
+  id           String   @id @default(uuid())
+  name         String
+  email        String   @unique
+  passwordHash String
+  role         Role     @default(USER)
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+
+  places    Place[]
+  favorites Favorite[]
+
+  @@map("users")
+}
+
+model Place {
+  id           String   @id @default(uuid())
+  name         String
+  address      String
+  neighborhood String
+  description  String?
+  category     String   // ex: "Bar", "Pub", "Casa Noturna"
+  contact      String?  // WhatsApp / Instagram / telefone
+  imageUrl     String?
+  openingTime  String   // ex: "18:00"
+  closingTime  String   // ex: "00:00"
+  openDays     String   // ex: "Seg a Sáb"
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+
+  ownerId String
+  owner   User   @relation(fields: [ownerId], references: [id], onDelete: Cascade)
+
+  shows      Show[]
+  promotions Promotion[]
+  favorites  Favorite[]
+
+  @@map("places")
+}
+
+model Show {
+  id            String        @id @default(uuid())
+  title         String
+  artist        String?
+  description   String?
+  imageUrl      String?
+  genres        String[]      // ex: ["Rock", "Música ao vivo"]
+  startTime     DateTime
+  endTime       DateTime
+  admissionType AdmissionType @default(FREE)
+  price         Decimal?      @db.Decimal(10, 2) // null quando FREE
+  status        EventStatus   @default(SCHEDULED)
+  createdAt     DateTime      @default(now())
+  updatedAt     DateTime      @updatedAt
+
+  placeId String
+  place   Place  @relation(fields: [placeId], references: [id], onDelete: Cascade)
+
+  promotions Promotion[]
+  favorites  Favorite[]
+
+  @@map("shows")
+}
+
+model Promotion {
+  id          String    @id @default(uuid())
+  title       String
+  description String?
+  startsAt    DateTime?
+  endsAt      DateTime?
+  createdAt   DateTime  @default(now())
+  updatedAt   DateTime  @updatedAt
+
+  placeId String?
+  place   Place?  @relation(fields: [placeId], references: [id], onDelete: Cascade)
+
+  showId String?
+  show   Show?   @relation(fields: [showId], references: [id], onDelete: Cascade)
+
+  @@map("promotions")
+}
+
+model Favorite {
+  id        String   @id @default(uuid())
+  createdAt DateTime @default(now())
+
+  userId String
+  user   User   @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  placeId String?
+  place   Place?  @relation(fields: [placeId], references: [id], onDelete: Cascade)
+
+  showId String?
+  show   Show?   @relation(fields: [showId], references: [id], onDelete: Cascade)
+
+  @@map("favorites")
+}
