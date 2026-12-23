@@ -12,111 +12,122 @@ enum Role {
   OWNER
 }
 
+enum VerificationStatus {
+  PENDING
+  VERIFIED
+  REJECTED
+}
+
 enum AdmissionType {
   FREE
   ENTRY
   COVER
 }
 
-enum EventStatus {
-  SCHEDULED
-  CANCELED
-}
-
 model User {
-  id           String   @id @default(uuid())
+  id           String     @id @default(uuid())
   name         String
-  email        String   @unique
+  email        String     @unique
   passwordHash String
-  role         Role     @default(USER)
-  createdAt    DateTime @default(now())
-  updatedAt    DateTime @updatedAt
+  role         Role       @default(USER)
 
-  places    Place[]
-  favorites Favorite[]
+  places       Place[]
+  favorites    Favorite[]
+
+  createdAt    DateTime   @default(now())
+  updatedAt    DateTime   @updatedAt
 
   @@map("users")
 }
 
 model Place {
-  id           String   @id @default(uuid())
-  name         String
-  address      String
-  neighborhood String
-  description  String?
-  category     String   // ex: "Bar", "Pub", "Casa Noturna"
-  contact      String?  // WhatsApp / Instagram / telefone
-  imageUrl     String?
-  openingTime  String   // ex: "18:00"
-  closingTime  String   // ex: "00:00"
-  openDays     String   // ex: "Seg a Sáb"
-  createdAt    DateTime @default(now())
-  updatedAt    DateTime @updatedAt
+  id                 String             @id @default(uuid())
+  name               String
+  description        String?
+  address            String
+  city               String
+  neighborhood       String?
+  imageUrl           String?
+  instagram          String?
+  whatsapp           String?
+  openingHours       String?            // Ex: "18:00 - 00:00"
+  openingDays        String[]           // Ex: ["TER", "QUA", "QUI", "SEX", "SAB"]
+  cnpj               String?            @unique
+  verificationStatus VerificationStatus @default(PENDING)
+  verificationCode   String?            // Código para validação via DM/WhatsApp (ex: "GP-4829")
+  verifiedAt         DateTime?
 
-  ownerId String
-  owner   User   @relation(fields: [ownerId], references: [id], onDelete: Cascade)
+  ownerId            String
+  owner              User               @relation(fields: [ownerId], references: [id], onDelete: Cascade)
 
-  shows      Show[]
-  promotions Promotion[]
-  favorites  Favorite[]
+  shows              Show[]
+  promotions         Promotion[]
+  favorites          Favorite[]
 
+  createdAt          DateTime           @default(now())
+  updatedAt          DateTime           @updatedAt
+
+  @@index([verificationStatus])
+  @@index([ownerId])
   @@map("places")
 }
 
 model Show {
-  id            String        @id @default(uuid())
-  title         String
-  artist        String?
-  description   String?
-  imageUrl      String?
-  genres        String[]      // ex: ["Rock", "Música ao vivo"]
-  startTime     DateTime
-  endTime       DateTime
-  admissionType AdmissionType @default(FREE)
-  price         Decimal?      @db.Decimal(10, 2) // null quando FREE
-  status        EventStatus   @default(SCHEDULED)
-  createdAt     DateTime      @default(now())
-  updatedAt     DateTime      @updatedAt
+  id             String        @id @default(uuid())
+  title          String
+  description    String?
+  imageUrl       String?
+  startTime      DateTime
+  endTime        DateTime
+  genres         String[]      // Ex: ["Pagode", "Samba"]
+  admissionType  AdmissionType @default(FREE)
+  admissionPrice Decimal?      @db.Decimal(10, 2)
 
-  placeId String
-  place   Place  @relation(fields: [placeId], references: [id], onDelete: Cascade)
+  placeId        String
+  place          Place         @relation(fields: [placeId], references: [id], onDelete: Cascade)
 
-  promotions Promotion[]
-  favorites  Favorite[]
+  promotions     Promotion[]
 
+  createdAt      DateTime      @default(now())
+  updatedAt      DateTime      @updatedAt
+
+  @@index([placeId])
+  @@index([startTime, endTime])
   @@map("shows")
 }
 
 model Promotion {
   id          String    @id @default(uuid())
-  title       String
+  title       String    // Ex: "Balde 5 cervejas R$ 49,90"
   description String?
-  startsAt    DateTime?
-  endsAt      DateTime?
+  validUntil  DateTime?
+
+  placeId     String
+  place       Place     @relation(fields: [placeId], references: [id], onDelete: Cascade)
+
+  showId      String?
+  show        Show?     @relation(fields: [showId], references: [id], onDelete: SetNull)
+
   createdAt   DateTime  @default(now())
   updatedAt   DateTime  @updatedAt
 
-  placeId String?
-  place   Place?  @relation(fields: [placeId], references: [id], onDelete: Cascade)
-
-  showId String?
-  show   Show?   @relation(fields: [showId], references: [id], onDelete: Cascade)
-
+  @@index([placeId])
+  @@index([showId])
   @@map("promotions")
 }
 
 model Favorite {
   id        String   @id @default(uuid())
+
+  userId    String
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  placeId   String
+  place     Place    @relation(fields: [placeId], references: [id], onDelete: Cascade)
+
   createdAt DateTime @default(now())
 
-  userId String
-  user   User   @relation(fields: [userId], references: [id], onDelete: Cascade)
-
-  placeId String?
-  place   Place?  @relation(fields: [placeId], references: [id], onDelete: Cascade)
-
-  showId String?
-  show   Show?   @relation(fields: [showId], references: [id], onDelete: Cascade)
-
+  @@unique([userId, placeId])
+  @@index([userId])
   @@map("favorites")
 }
