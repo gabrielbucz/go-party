@@ -42,3 +42,8 @@ flowchart LR
         Places --> DB[(PostgreSQL 16<br/>Prisma ORM)]
         Shows --> DB
     end
+```
+
+## Arquitetura do Sistema
+
+![Arquitetura do Go Party](./docs/system-architecture.jpeg)
