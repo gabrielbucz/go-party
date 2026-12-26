@@ -1,13 +1,21 @@
-import { PrismaClient, Role, PriceType } from '@prisma/client';
+import {
+  PrismaClient,
+  Role,
+  AdmissionType,
+  VerificationStatus,
+} from '@prisma/client';
 
 const prisma = new PrismaClient();
 
 async function main() {
   const now = new Date();
-  const minutesFromNow = (min: number) => new Date(now.getTime() + min * 60 * 1000);
-  const hoursFromNow = (h: number) => new Date(now.getTime() + h * 60 * 60 * 1000);
+  const minutesFromNow = (min: number) =>
+    new Date(now.getTime() + min * 60 * 1000);
+  const hoursFromNow = (h: number) =>
+    new Date(now.getTime() + h * 60 * 60 * 1000);
 
-  // Limpa dados antigos para poder rodar o seed mais de uma vez sem duplicar
+  // Limpa dados antigos na ordem correta para evitar erro de FK
+  await prisma.favorite.deleteMany();
   await prisma.promotion.deleteMany();
   await prisma.show.deleteMany();
   await prisma.place.deleteMany();
@@ -29,29 +37,31 @@ async function main() {
       name: 'Quintal do Rock',
       address: 'Rua XV de Novembro, 123',
       neighborhood: 'Centro',
-      openingTime: '18:00',
-      closingTime: '02:00',
-      openDays: 'Qua a Dom',
+      city: 'Guarapuava',
+      openingHours: '18:00 - 02:00',
+      openingDays: ['QUA', 'QUI', 'SEX', 'SAB', 'DOM'],
+      verificationStatus: VerificationStatus.VERIFIED,
+      verifiedAt: now,
       ownerId: owner.id,
       shows: {
         create: [
           {
             title: 'Noite Clássicos do Rock',
-            artist: 'Banda Horizonte',
+            description: 'Banda Horizonte — Rock nacional e internacional ao vivo.',
             startTime: minutesFromNow(-30), // começou há 30 min -> LIVE
             endTime: minutesFromNow(90),    // termina daqui 1h30
-            entryPrice: 20.0,
-            priceType: PriceType.ENTRY,
-            description: 'Rock nacional e internacional ao vivo.',
+            genres: ['Rock'],
+            admissionPrice: 20.0,
+            admissionType: AdmissionType.ENTRY,
           },
           {
             title: 'Especial Charlie Brown Jr.',
-            artist: 'Tributo Caiçara',
+            description: 'Tributo Caiçara — Show tributo com abertura da casa às 18h.',
             startTime: hoursFromNow(24),    // amanhã -> UPCOMING
             endTime: hoursFromNow(26),
-            entryPrice: 25.0,
-            priceType: PriceType.ENTRY,
-            description: 'Show tributo com abertura da casa às 18h.',
+            genres: ['Rock'],
+            admissionPrice: 25.0,
+            admissionType: AdmissionType.ENTRY,
           },
         ],
       },
@@ -60,8 +70,7 @@ async function main() {
           {
             title: 'Balde de Cerveja (5 un.) por R$ 49,90',
             description: 'Válido até as 21:00',
-            startsAt: minutesFromNow(-60),
-            endsAt: hoursFromNow(3),
+            validUntil: hoursFromNow(3),
           },
         ],
       },
@@ -73,20 +82,22 @@ async function main() {
       name: 'Boteco da Esquina',
       address: 'Av. Manoel Ribas, 456',
       neighborhood: 'Jardim das Américas',
-      openingTime: '17:00',
-      closingTime: '00:00',
-      openDays: 'Ter a Sáb',
+      city: 'Guarapuava',
+      openingHours: '17:00 - 00:00',
+      openingDays: ['TER', 'QUA', 'QUI', 'SEX', 'SAB'],
+      verificationStatus: VerificationStatus.VERIFIED,
+      verifiedAt: now,
       ownerId: owner.id,
       shows: {
         create: [
           {
             title: 'Pagode de Mesa',
-            artist: 'Grupo Resenha',
+            description: 'Grupo Resenha — Couvert artístico cobrado na mesa.',
             startTime: hoursFromNow(3),     // mais tarde hoje -> TODAY
             endTime: hoursFromNow(5),
-            entryPrice: 15.0,
-            priceType: PriceType.COVER,
-            description: 'Couvert artístico cobrado na mesa.',
+            genres: ['Pagode', 'Samba'],
+            admissionPrice: 15.0,
+            admissionType: AdmissionType.COVER,
           },
         ],
       },
@@ -95,8 +106,7 @@ async function main() {
           {
             title: 'Double Caipirinha',
             description: 'Peça uma e leve duas durante o happy hour',
-            startsAt: minutesFromNow(-30),
-            endsAt: hoursFromNow(4),
+            validUntil: hoursFromNow(4),
           },
         ],
       },
